@@ -31,6 +31,8 @@ td .tag{font-size:11px;padding:4px 6px;white-space:normal}
 .coin-icon{width:28px;height:28px}
 }
 
+.emergency .section-title{align-items:flex-start}.risk-readout{display:grid;grid-template-columns:1fr auto;gap:18px;border:1px solid #35435a;border-radius:10px;padding:15px;background:#172334}.risk-readout strong{display:block;margin:6px 0;font-size:22px;line-height:1.2;letter-spacing:-.5px}.risk-readout>div:last-child{text-align:right}.risk-readout.danger{background:#3f2229;border-color:#a84955}.risk-readout.danger strong,.signal.emergency-stop strong{color:var(--red)}.signal.emergency-stop{border-color:#a84955;background:#3a222b}.risk-readout.clear{border-color:#285b48;background:#153327}.risk-readout.clear strong{color:var(--green)}.risk-readout.warn{border-color:#615135;background:#30281b}.risk-readout.warn strong{color:var(--amber)}.risk-coins{display:flex;gap:9px;flex-wrap:wrap;margin-top:11px}.risk-coin{padding:9px 12px;background:#172334;border-radius:7px;border:1px solid #263448;display:flex;gap:10px;align-items:center}.holding-form{margin-top:15px;border-top:1px solid var(--border);padding-top:15px;display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}.holding-form label{font-size:13px;color:var(--muted);display:grid;gap:5px}.holding-form input{width:100%;min-width:0;background:#0b1422;border:1px solid #2b3950;border-radius:9px;padding:10px;color:#eef7ff}.risk-actions{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}.holding-form p{grid-column:1/-1;margin:0}.risk-actions button{white-space:normal}.risk-readout p{font-size:13px}@media(max-width:600px){.risk-readout{grid-template-columns:1fr;gap:8px}.risk-readout>div:last-child{text-align:left}.holding-form{grid-template-columns:1fr}.risk-readout strong{font-size:20px}.emergency .section-title{flex-wrap:wrap}}
+
 </style>
 </head>
 <body>
@@ -45,6 +47,20 @@ td .tag{font-size:11px;padding:4px 6px;white-space:normal}
 <div class="metric"><span>Positive ROC + CMF</span><strong id="qualifiers">—</strong><small>Maximum 3 holdings</small></div>
 <div class="metric"><span>Target cash</span><strong id="cash">—</strong><small>One-third per qualifying pick</small></div>
 </section>
+<section class="panel emergency" id="emergencyPanel" aria-labelledby="emergencyTitle">
+ <div class="section-title"><div><h2 id="emergencyTitle">24-hour emergency exit</h2><p class="muted">Equal-weight average of confirmed holdings · Binance USDT · completed UTC daily candles</p></div><span class="tag red">−20% threshold</span></div>
+ <div class="risk-readout" id="riskReadout" role="status" aria-live="polite"><div><span class="muted">Emergency signal</span><strong id="riskStatus">HOLDINGS NOT CONFIRMED</strong><p id="riskDetail" class="muted">Confirm your actual holdings below.</p></div><div><span class="muted">24-hour average</span><strong id="riskAverage">—</strong></div></div>
+ <div id="riskCoins" class="risk-coins"></div>
+ <div class="holding-form">
+ <label>Actual held coins (up to 3)<input id="heldSymbols" type="text" placeholder="BTC, ETH, SOL" autocorrect="off" autocapitalize="characters" spellcheck="false"></label>
+ <label>Holdings effective from (UTC date)<input id="heldSince" type="date"></label>
+ <div class="risk-actions"><button id="confirmHeld" class="primary">Confirm holdings</button><button id="confirmCash" class="secondary">Confirm all cash</button><button id="riskCheck" class="secondary">Check emergency signal</button><button id="riskNotify" class="secondary">Enable device alerts</button></div>
+ <p class="muted detail">Enter the coins actually purchased, not just suggested picks. Effective date assumes the holdings existed from 00:00 UTC; use the Monday execution date for regular rebalances. Confirm cash only after all sales are complete. No automatic trades.</p>
+ <p id="riskFeedback" class="muted detail" aria-live="polite"></p>
+ <p class="muted detail">Checks on this page every minute while open; the tested rule uses one completed daily close per UTC day. A triggered exit overrides the weekly buy signal until all sales are confirmed and a later Sunday review permits entry. Device alerts work only if supported and the page is running; this site cannot email or monitor in the background when closed.</p>
+ </div>
+</section>
+
 <section class="allocation panel"><div class="section-title"><h2>Target allocation</h2><span class="muted" id="allocationLabel">—</span></div><div id="allocationBar" class="allocation-bar"></div><div id="allocationLegend" class="allocation-legend"></div><p class="muted detail">Signal only. Rebalance at the verified Monday UTC open; no orders are placed.</p></section>
 <section class="panel rankings"><div class="section-title"><div><h2>Volume rankings</h2><p class="muted">Ranked by 90-day median Binance USDT quote volume</p></div><button id="exportCsv" class="secondary">Export CSV</button></div>
 <div class="controls"><div class="tabs" role="group" aria-label="Filter assets"><button data-filter="top10" class="active">Top 10</button><button data-filter="members">Members</button><button data-filter="qualify">Qualifying</button><button data-filter="all">All coins</button></div><input id="search" type="search" placeholder="Find a coin" aria-label="Find a coin"></div>
@@ -52,7 +68,7 @@ td .tag{font-size:11px;padding:4px 6px;white-space:normal}
 <div class="table-wrap"><table><thead><tr><th scope="col">Rank</th><th scope="col">Crypto</th><th scope="col">90D volume</th><th scope="col">Top 5 streak</th><th scope="col">Buffer</th><th scope="col">ROC30</th><th scope="col">CMF21</th><th scope="col">Weekly signal</th></tr></thead><tbody id="rows"></tbody></table></div>
 <div id="empty" class="empty" hidden>No coins match this view.</div>
 <div class="table-foot"><div class="key"><span class="legend-dot green"></span> Positive <span class="legend-dot red"></span> Nonpositive <span class="legend-dot amber"></span> Waiting for membership</div><span id="verifiedAt" class="muted"></span></div></section>
-<div class="bottom-grid"><section class="panel"><h2>Membership changes</h2><div id="changes" class="changes"></div></section><section class="panel"><h2>Qualification rules</h2><ul class="rules"><li><span>Volume universe</span><strong>90-day median</strong></li><li><span>Minimum history</span><strong>180 days</strong></li><li><span>Admission</span><strong>Top 5 × 4 weeks</strong></li><li><span>Removal</span><strong>Outside top 7</strong></li><li><span>Entry</span><strong>ROC30 &gt; 0 · CMF21 &gt; 0</strong></li><li><span>Position size</span><strong>33⅓% · up to 3</strong></li><li><span>Execution</span><strong>Monday 00:00 UTC</strong></li></ul><p class="muted detail">No BTC master filter, daily exits, leverage or parameter tuning.</p></section></div>
+<div class="bottom-grid"><section class="panel"><h2>Membership changes</h2><div id="changes" class="changes"></div></section><section class="panel"><h2>Qualification rules</h2><ul class="rules"><li><span>Volume universe</span><strong>90-day median</strong></li><li><span>Minimum history</span><strong>180 days</strong></li><li><span>Admission</span><strong>Top 5 × 4 weeks</strong></li><li><span>Removal</span><strong>Outside top 7</strong></li><li><span>Entry</span><strong>ROC30 &gt; 0 · CMF21 &gt; 0</strong></li><li><span>Position size</span><strong>33⅓% · up to 3</strong></li><li><span>Execution</span><strong>Monday 00:00 UTC</strong></li></ul><p class="muted detail">Emergency exit only: average held-coin 24h return ≤ −20%. No BTC master filter, leverage or other stops.</p></section></div>
 <section id="reviewPanel" class="panel" hidden><div class="section-title"><div><h2>New listings to review</h2><p class="muted">New assets are not silently classified as utility coins. Approval applies from the next unprocessed weekly review.</p></div></div><div id="pending"></div></section>
 <section class="panel details"><details><summary>Data sources, exclusions &amp; review history</summary><div id="dataInfo"></div><div class="backup"><button id="downloadBackup" class="secondary">Download review backup</button><label class="secondary import">Restore backup<input id="restore" type="file" accept=".json,application/json"></label></div><p class="muted detail">Review history is saved in this browser; export a backup if switching devices. Historical catch-up uses current listing records and observed historical candles, so missed listing changes can affect reconstruction. No real trading.</p></details></section>
 <footer>Verified public market data · <a href="https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=31" target="_blank" rel="noopener">Binance spot</a> · <a href="https://api.ndax.io/AP/GetInstruments?OMSId=1" target="_blank" rel="noopener">Ndax CAD listings</a></footer>
@@ -162,23 +178,24 @@ function discovery(list){
 }
 function render(){
  snapshot=lastSnapshot();const s=snapshot;
- const reviewMissing=nowTarget()>s.date;const count=s.selected.length,members=s.rows.filter(r=>r.member).length,qual=s.rows.filter(r=>r.member&&positive(r.roc)&&positive(r.cmf)).length;
+ const reviewMissing=nowTarget()>s.date;const picks=effectivePicks(s),count=picks.length,members=s.rows.filter(r=>r.member).length,qual=s.rows.filter(r=>r.member&&positive(r.roc)&&positive(r.cmf)).length;
  $('headline').textContent='Week ending '+showDate(s.date);
  $('reviewDate').textContent=(reviewMissing?'Last verified review · ':'Completed review · ')+'Sunday UTC close · '+localDate(s.date);
  const next=nextSunday();$('nextReview').textContent=showDate(next)+' · 23:59 UTC';$('localReview').textContent='Local execution: '+localDate(next);
- $('portfolioSignal').textContent=reviewMissing?'PENDING':count?'REBALANCE':'STAY IN CASH';
- document.querySelector('.metric.signal').classList.toggle('positive',!reviewMissing&&count>0);
- $('signalDetail').textContent=reviewMissing?'New review not verified':count?s.selected.join(' · '):'No eligible buy signals';
- $('members').textContent=members;$('qualifiers').textContent=qual;$('cash').textContent=reviewMissing?'—':Math.round((3-count)/3*100)+'%';
- $('allocationLabel').textContent=reviewMissing?'Last verified allocation only':count?count+' of 3 sleeves filled':'No positions selected';
- const allocations=s.selected.map((x,i)=>({name:x,c:colors[i],pct:100/3}));if(count<3)allocations.push({name:'CAD cash',c:'#58677e',pct:(3-count)*100/3});
+ $('portfolioSignal').textContent=stopLocked()?(risk.held?.length?'SELL ALL':'STAY IN CASH'):riskPending()?'RISK CHECK PENDING':reviewMissing?'PENDING':count?'REBALANCE':'STAY IN CASH';
+ document.querySelector('.metric.signal').classList.toggle('emergency-stop',stopLocked());
+ document.querySelector('.metric.signal').classList.toggle('positive',!reviewMissing&&!stopLocked()&&!riskPending()&&count>0);
+ $('signalDetail').textContent=stopLocked()?'Emergency rule overrides weekly picks':riskPending()?'Verify held-coin daily returns before buying':reviewMissing?'New review not verified':count?picks.join(' · '):'No eligible buy signals';
+ $('members').textContent=members;$('qualifiers').textContent=qual;$('cash').textContent=(reviewMissing||riskPending())?'—':Math.round((3-count)/3*100)+'%';
+ $('allocationLabel').textContent=stopLocked()?'Emergency target: all cash (not an executed sale)':riskPending()?'Pending risk check — no actionable allocation':reviewMissing?'Last verified allocation only':count?count+' of 3 sleeves filled':'No positions selected';
+ const allocations=picks.map((x,i)=>({name:x,c:colors[i],pct:100/3}));if(count<3&&!riskPending())allocations.push({name:'CAD cash',c:'#58677e',pct:(3-count)*100/3});
  $('allocationBar').innerHTML=allocations.map(a=>'<span style="width:'+a.pct+'%;background:'+a.c+'" title="'+safe(a.name)+'"></span>').join('');
  $('allocationLegend').innerHTML=allocations.map(a=>'<span><i style="background:'+a.c+'"></i>'+safe(a.name)+' <strong>'+a.pct.toFixed(1)+'%</strong></span>').join('');
  $('verifiedAt').textContent=s.isSeed?'Seed: audited Dec 20, 2026 review':'Reviewed '+showDate(s.date)+' UTC';
  const changes=[...(s.added??[]).map(x=>({x,txt:'Admitted · four top-five weeks',col:'green'})),...(s.removed??[]).map(x=>({x,txt:'Removed · no longer in top seven / eligible',col:'red'}))];
  $('changes').innerHTML=changes.length?changes.map(a=>'<div class="change-row"><div><strong>'+safe(a.x)+'</strong><small>'+safe(a.txt)+'</small></div>'+tag(a.col==='green'?'ADDED':'REMOVED',a.col)+'</div>').join(''):'<div class="change-row"><div><strong>'+(s.isSeed?'Seeded historical members':'No membership changes')+'</strong><small>'+safe(s.rows.filter(r=>r.member).map(r=>r.symbol).join(', ')||'None')+'</small></div></div>';
  const warnings=s.warnings??[]; $('dataInfo').innerHTML='<p>Source: '+safe(s.source??'Binance USDT spot and Ndax CAD daily history')+'. Cutoff: '+safe(s.date)+' 23:59:59 UTC. Rankings use completed daily candles only. The opening review is initialized from the audited December 20, 2026 snapshot.</p><p>Ranked '+s.rows.filter(r=>r.eligible).length+' coins; '+s.rows.filter(r=>!r.eligible).length+' not ranked because of classification or history. '+(history.length)+' saved review(s). No stablecoins, memes, leveraged/wrapped duplicate assets, or known delisted instruments.</p>'+(warnings.length?'<ul>'+warnings.map(x=>'<li>'+safe(x)+'</li>').join('')+'</ul>':'')+'<p>Modeled 0.2% per traded side. A one-third target is pre-execution; the actual traded amount depends on portfolio equity and fees. Review is a research signal, not an order or a profitability guarantee.</p>';
- renderRows();renderPending();
+ renderRows();renderPending();riskRender();
 }
 function renderRows(){
  const term=$('search').value.trim().toUpperCase(),data=snapshot.rows;
@@ -190,7 +207,7 @@ function renderRows(){
  }
  $('tableMeta').textContent=rows.length+' shown · '+data.filter(r=>r.eligible).length+' ranked · '+data.filter(r=>r.member).length+' members';
  $('rows').innerHTML=rows.map(r=>{
-   const sig=r.selected?tag('BUY / HOLD','green'):r.member&&positive(r.roc)&&positive(r.cmf)?tag('Reserve','amber'):r.member?tag('No entry','red'):r.eligible?tag('Wait','neutral'):tag('Not ranked','neutral');
+   const sig=r.selected&&(stopLocked()||riskPending())?tag(stopLocked()?'Blocked: stop':'Pending risk check','amber'):r.selected?tag('BUY / HOLD','green'):r.member&&positive(r.roc)&&positive(r.cmf)?tag('Reserve','amber'):r.member?tag('No entry','red'):r.eligible?tag('Wait','neutral'):tag('Not ranked','neutral');
    const streak='<span class="streak"><span class="ticks">'+Array.from({length:4},(_,i)=>'<i class="'+(i<r.streak?'on':'')+'"></i>').join('')+'</span><small>'+Math.min(r.streak,4)+'/4'+(r.streak>4?' ('+r.streak+')':'')+'</small></span>';
    return '<tr title="'+safe(r.reason||'')+'"><td class="rank">'+(r.rank??'—')+'</td><td class="coin"><a target="_blank" rel="noopener" href="https://www.tradingview.com/chart/?symbol=BINANCE%3A'+encodeURIComponent(r.symbol)+'USDT"><span class="coin-icon '+safe(r.symbol)+'">'+safe(r.symbol.slice(0,2))+'</span>'+safe(r.symbol)+'</a></td><td>'+money(r.volume)+'</td><td>'+streak+'</td><td>'+(r.member?tag('Member','green'):r.eligible&&r.rank<=5?tag('Building','amber'):tag('Outside','neutral'))+'</td><td class="number '+numberClass(r.roc)+'">'+percent(r.roc)+'</td><td class="number '+numberClass(r.cmf)+'">'+cmf(r.cmf)+'</td><td>'+sig+(r.momentumRank?' #'+r.momentumRank:'')+'</td></tr>';
  }).join('');$('empty').hidden=rows.length>0;
@@ -269,22 +286,104 @@ function exportCsv(){
 function validBackup(obj){
  return obj?.schema===1&&Array.isArray(obj.history)&&obj.history.every(r=>/^\d{4}-\d{2}-\d{2}$/.test(r.date)&&Number.isFinite(ms(r.date))&&Array.isArray(r.rows)&&r.rows.every(a=>typeof a.symbol==='string'&&/^[A-Z0-9]{1,15}$/.test(a.symbol))&&Array.isArray(r.selected)&&r.state&&typeof r.state==='object')&&obj.history.every((r,i)=>r.date>seed.date&&(!i||add(obj.history[i-1].date,7)===r.date));
 }
+// Emergency rule: equal-weight active holdings, completed UTC close-to-close.
+const RISK_DB='buffer-emergency-v1', STOP=-0.20;
+let risk={schema:1,held:null,since:null,checked:null,last:null,event:null},riskBusy=false,riskError='',riskRevision=0,riskLastAttempt=0;
+const validDate=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(ms(d))&&iso(ms(d))===d;
+const validSymbols=a=>Array.isArray(a)&&a.length<=3&&new Set(a).size===a.length&&a.every(s=>typeof s==='string'&&/^[A-Z0-9]{1,15}$/.test(s));
+function validEvent(e){return e===null||(e&&validDate(e.date)&&validSymbols(e.coins)&&e.coins.length>0&&Number.isFinite(e.average)&&e.average<=STOP&&e.returns&&e.coins.every(c=>Number.isFinite(e.returns[c])))}
+function validRisk(s){return s&&s.schema===1&&(s.held===null||validSymbols(s.held))&&(s.since===null||validDate(s.since))&&(s.checked===null||validDate(s.checked))&&validEvent(s.event)&&(s.held===null||!s.held.length||validDate(s.since))&&(s.last===null||(s.last&&validDate(s.last.date)&&Number.isFinite(s.last.average)&&s.last.returns&&Object.values(s.last.returns).every(Number.isFinite)))}
+function persistRisk(){if(!saveStored(RISK_DB,risk))$('riskFeedback').textContent='Browser storage unavailable. Download a review backup to retain this stop state.'}
+function stopLocked(){return !!risk.event&&((risk.held?.length??0)>0||lastSnapshot().date<=risk.event.date||(risk.cashConfirmed&&lastSnapshot().date<risk.cashConfirmed)||nowTarget()>lastSnapshot().date)}
+function riskPending(){const last=iso(Math.floor(Date.now()/DAY)*DAY-DAY);return (risk.held?.length??0)>0&&risk.since<=last&&(riskBusy||!!riskError||!risk.checked||risk.checked<last)&&!risk.event}
+function effectivePicks(s){return stopLocked()||riskPending()?[]:s.selected}
+function riskRender(){
+ const lock=stopLocked(),held=risk.held,el=$('riskReadout');
+ let status='',detail='',tone='warn',result=lock?risk.event:risk.last;
+ if(lock){status=held?.length?'EMERGENCY SELL ALL':'STAY IN CASH';detail='Triggered on '+risk.event.date+' UTC close. '+(held?.length?'Sell all held coins manually; confirm cash only after execution.':'Re-entry only after a subsequent verified Sunday review.');tone='danger'}
+ else if(held===null){status='HOLDINGS NOT CONFIRMED';detail='Enter your actual holdings or confirm all cash.';result=null}
+ else if(!held.length){status='NO ACTIVE POSITIONS';detail='All cash confirmed; no emergency calculation.';tone='clear';result=null}
+ else if(riskError){status='DATA UNVERIFIED';detail=riskError+' · No safe/clear signal until all required candles are verified.'}
+ else if(riskBusy){status='CHECKING CANDLES';detail='Verifying every held coin.'}
+ else if(risk.since>iso(Math.floor(Date.now()/DAY)*DAY-DAY)){status='AWAITING FIRST CLOSE';detail='No completed UTC candle since confirmed holdings began.';result=null}
+ else if(!risk.checked||risk.checked<iso(Math.floor(Date.now()/DAY)*DAY-DAY)){status='CHECK PENDING';detail='Waiting for completed candles for all held coins.'}
+ else if(!result){status='AWAITING FIRST CLOSE';detail='No completed UTC candle since confirmed holdings began.'}
+ else {status='NO EMERGENCY EXIT';detail='Verified through '+risk.checked+' UTC close.';tone='clear'}
+ el.className='risk-readout '+tone;$('riskStatus').textContent=status;$('riskDetail').textContent=detail;
+ $('riskAverage').textContent=result?percent(result.average):'—';
+ $('riskCoins').innerHTML=(result?Object.entries(result.returns):[]).map(([s,r])=>'<div class="risk-coin"><strong>'+safe(s)+'</strong><span class="number '+numberClass(r)+'">'+percent(r)+'</span></div>').join('');
+ $('riskCheck').disabled=riskBusy;$('confirmHeld').disabled=lock;
+}
+function notifyStop(e){
+ if('Notification'in window&&Notification.permission==='granted'){try{new Notification('Buffer Momentum: EMERGENCY SELL ALL',{body:percent(e.average)+' average on '+e.date+' UTC · '+e.coins.join(', ')+'. Open dashboard and review holdings.'})}catch{ /* in-page alert remains visible */ }}
+}
+async function checkRisk(force=false){
+ if(riskBusy||(!force&&Date.now()-riskLastAttempt<55000))return;
+ riskLastAttempt=Date.now();riskError='';
+ if(stopLocked()||!risk.held?.length){riskRender();render();return}
+ const revision=riskRevision,held=[...risk.held],last=iso(Math.floor(Date.now()/DAY)*DAY-DAY),first=risk.checked?add(risk.checked,1):risk.since;
+ if(first>last){riskRender();render();return}
+ riskBusy=true;riskRender();render();
+ try{
+  let cursor=first;
+  while(cursor<=last){
+   const end=iso(Math.min(ms(last),ms(cursor)+997*DAY));
+   const all=await Promise.all(held.map(async s=>[s,parseBinance(await getJSON(url(BIN,{symbol:s+'USDT',interval:'1d',startTime:ms(add(cursor,-1)),endTime:ms(end)+DAY-1,limit:1000})))]));
+   if(revision!==riskRevision)return;
+   for(let date=cursor;date<=end;date=add(date,1)){
+    const returns={};for(const [s,rows] of all){const a=rows.get(ms(add(date,-1))),b=rows.get(ms(date));if(!a||!b)throw Error('Missing '+s+' USDT candle for '+date+' or preceding UTC day');returns[s]=b.c/a.c-1}
+    const average=Object.values(returns).reduce((a,b)=>a+b,0)/held.length;
+    // Tiny floating-point tolerance preserves a mathematically exact -20% boundary.
+    const mean= Math.abs(average-STOP)<1e-12?STOP:average;
+    risk.checked=date;risk.last={date,average:mean,returns};
+    if(mean<=STOP){risk.event={...risk.last,coins:held};persistRisk();notifyStop(risk.event);return}
+    persistRisk();
+   }
+   cursor=add(end,1);
+  }
+ }catch(e){if(revision===riskRevision)riskError='Emergency check failed: '+e.message}
+ finally{riskBusy=false;riskRender();render();}
+}
+function initRisk(){
+ const saved=getStored(RISK_DB,null);if(validRisk(saved))risk=saved;
+ const today=iso(Math.floor(Date.now()/DAY)*DAY);
+ $('heldSince').max=today;$('heldSince').value=risk.since??add(today,-new Date(ms(today)).getUTCDay()+ (new Date(ms(today)).getUTCDay()===0?-6:1));
+ $('heldSymbols').value=risk.held?.join(', ')??'';
+ $('confirmHeld').addEventListener('click',()=>{
+  if(stopLocked())return;
+  if(riskPending()){$('riskFeedback').textContent='Check the previous holdings through the last completed day before replacing them.';checkRisk(true);return}
+  const held=$('heldSymbols').value.toUpperCase().split(/[\s,]+/).filter(Boolean),since=$('heldSince').value;
+  if(!validSymbols(held)||!held.length||!validDate(since)||since>iso(Math.floor(Date.now()/DAY)*DAY)){$('riskFeedback').textContent='Enter 1–3 distinct coin symbols and a valid UTC effective date.';return}
+  if(risk.held?.length&&risk.held.join(',')!==held.join(',')&&!confirm('Confirm these are the actual holdings after trading. The previous holding set will no longer be monitored.'))return;
+  if(risk.held?.join(',')===held.join(',')&&risk.since===since){checkRisk(true);return}
+  riskRevision++;risk={schema:1,held,since,checked:null,last:null,event:null};persistRisk();$('riskFeedback').textContent='Confirmed '+held.join(', ')+' from '+since+' UTC.';riskRender();render();checkRisk(true);
+ });
+ $('confirmCash').addEventListener('click',()=>{
+  if(!confirm('Confirm that you actually hold no crypto positions now. The website does not execute sales.'))return;
+  riskRevision++;risk={...risk,held:[],since:null,checked:null,last:null,cashConfirmed:iso(Math.floor(Date.now()/DAY)*DAY)};persistRisk();$('heldSymbols').value='';$('riskFeedback').textContent='All cash confirmed. Any emergency lock remains until a later verified weekly review.';riskRender();render();
+ });
+ $('riskCheck').addEventListener('click',()=>checkRisk(true));
+ $('riskNotify').addEventListener('click',async()=>{if(!('Notification'in window)){$('riskFeedback').textContent='Device notifications are not supported by this browser. The in-page warning still works.';return}try{const p=await Notification.requestPermission();$('riskFeedback').textContent=p==='granted'?'Device alerts enabled while this page is running.':'Device notification permission was not granted.'}catch(e){$('riskFeedback').textContent='Device alerts unavailable: '+e.message}});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkRisk(true)});
+ setInterval(()=>checkRisk(),60000);riskRender();checkRisk(true);
+}
+
 async function init(){
  try{
   seed=JSON.parse(document.getElementById('seed-data').textContent);
   const stored=getStored(DB,{schema:1,history:[]});if(validBackup(stored))history=stored.history;
-  classes=getStored(CLASS,{});snapshot=lastSnapshot();
+  classes=getStored(CLASS,{});snapshot=lastSnapshot();initRisk();
   pending=(snapshot.pending??[]).filter(isPending);render();
   if(nowTarget()>snapshot.date){showNotice('A new Sunday has closed. Updating the review before displaying a trade signal.');refresh()}
-  $('refresh').addEventListener('click',refresh);
+  $('refresh').addEventListener('click',()=>{refresh();checkRisk(true)});
   document.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(a=>a.classList.toggle('active',a===b));renderRows()}));
   $('search').addEventListener('input',renderRows);$('exportCsv').addEventListener('click',exportCsv);
   $('pending').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=b.dataset.approve??b.dataset.exclude;if(!s||!pending.includes(s))return;
    const effective=nowTarget()>lastSnapshot().date?nowTarget():add(lastSnapshot().date,7);
    classes[s]={allowed:!!b.dataset.approve,effective};saveStored(CLASS,classes);setPending(pending.filter(x=>x!==s));showNotice(s+' classification saved for '+showDate(effective)+' or later. No past review changed.',true);
   });
-  $('downloadBackup').addEventListener('click',()=>download('buffer-review-backup.json',JSON.stringify({schema:1,history,classes},null,2),'application/json'));
-  $('restore').addEventListener('change',async e=>{try{const obj=JSON.parse(await e.target.files[0].text());if(!validBackup(obj))throw Error('Invalid backup data');if(obj.history.length&&obj.history.at(-1).date>nowTarget())throw Error('Backup contains a future review');if(obj.history.length<history.length)throw Error('Backup is older than the saved review');history=obj.history;classes=obj.classes??classes;saveStored(DB,{schema:1,history});saveStored(CLASS,classes);render();showNotice('Backup restored.',true);if(nowTarget()>lastSnapshot().date)refresh()}catch(err){showNotice('Backup was not restored: '+err.message)}finally{e.target.value=''}});
+  $('downloadBackup').addEventListener('click',()=>download('buffer-review-backup.json',JSON.stringify({schema:1,history,classes,risk},null,2),'application/json'));
+  $('restore').addEventListener('change',async e=>{try{const obj=JSON.parse(await e.target.files[0].text());if(!validBackup(obj))throw Error('Invalid backup data');if(obj.history.length&&obj.history.at(-1).date>nowTarget())throw Error('Backup contains a future review');if(obj.history.length<history.length)throw Error('Backup is older than the saved review');if(obj.risk!==undefined&&!validRisk(obj.risk))throw Error('Invalid emergency backup state');if(obj.risk&&risk.event&&(!obj.risk.event||obj.risk.event.date<risk.event.date))throw Error('Backup would erase a newer emergency stop');history=obj.history;classes=obj.classes??classes;if(obj.risk){riskRevision++;risk=obj.risk;persistRisk();$('heldSymbols').value=risk.held?.join(', ')??'';if(risk.since)$('heldSince').value=risk.since;checkRisk(true)}saveStored(DB,{schema:1,history});saveStored(CLASS,classes);render();showNotice('Backup restored.',true);if(nowTarget()>lastSnapshot().date)refresh()}catch(err){showNotice('Backup was not restored: '+err.message)}finally{e.target.value=''}});
   setInterval(()=>{if(!running&&nowTarget()>lastSnapshot().date&&Date.now()-lastAttempt>15*60000){render();refresh()}},60000);
  }catch(e){showNotice('Dashboard could not load: '+e.message)}
 }
